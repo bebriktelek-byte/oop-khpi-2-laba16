@@ -1,0 +1,35 @@
+name: Java JNI CI
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Generate JNI Headers
+        run: |
+          mkdir -p native-headers build/classes/java/main
+          javac -h native-headers -d build/classes/java/main src/main/java/ua/khpi/oop/lab16/NativeCalculator.java
+
+      - name: Compile C++ Library
+        run: |
+          mkdir -p build/native
+          clang++ -shared -fPIC \
+            -I"$JAVA_HOME/include" \
+            -I"$JAVA_HOME/include/linux" \
+            -Inative-headers \
+            native/nativecalc.cpp \
+            -o build/native/libnativecalc.so
+
+      - name: Run JUnit Tests
+        run: ./gradlew test
